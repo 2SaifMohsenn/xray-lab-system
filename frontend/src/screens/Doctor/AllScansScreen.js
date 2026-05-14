@@ -70,6 +70,12 @@ export default function AllScansScreen({ navigation }) {
           <Text style={styles.downloadText}>View Report</Text>
         </TouchableOpacity>
       )}
+      {!item.report && (
+        <TouchableOpacity style={[styles.downloadBtn, {backgroundColor:'#2E8BC0'}]} onPress={() => navigation.navigate('Write Report', { appointmentId: item.id })}>
+          <Ionicons name="pencil" size={18} color="#fff" style={{marginRight: 8}} />
+          <Text style={[styles.downloadText, {color:'#fff'}]}>Write Report</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 

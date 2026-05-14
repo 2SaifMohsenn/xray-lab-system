@@ -36,6 +36,14 @@ export default function PatientDashboard({ navigation }) {
             <Text style={styles.cardTitle}>My Profile</Text>
             <Text style={styles.cardSubtitle}>Manage account settings</Text>
           </TouchableOpacity>
+
+          <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Notifications')}>
+            <View style={[styles.iconBox, {backgroundColor: '#fff7e6'}]}>
+              <Ionicons name="notifications" size={30} color="#ff8c00" />
+            </View>
+            <Text style={styles.cardTitle}>Notifications</Text>
+            <Text style={styles.cardSubtitle}>View messages and alerts</Text>
+          </TouchableOpacity>
         </View>
       </ScrollView>
     </SafeAreaView>

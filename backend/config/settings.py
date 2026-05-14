@@ -172,3 +172,7 @@ SIMPLE_JWT = {
     'BLACKLIST_AFTER_ROTATION': True,
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
+
+# Integration keys (set via environment in production)
+DENTAL_API_KEY = os.environ.get('DENTAL_API_KEY')
+FCM_SERVER_KEY = os.environ.get('FCM_SERVER_KEY')

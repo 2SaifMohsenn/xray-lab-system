@@ -1,17 +1,48 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, Alert, SafeAreaView, ScrollView } from 'react-native';
 import api from '../../api/axios';
 
 export default function BookScanScreen({ navigation }) {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  const [doctors, setDoctors] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [scanTypes, setScanTypes] = useState([]);
+  const [selectedScanType, setSelectedScanType] = useState(null);
+
+  useEffect(() => {
+    fetchDoctors();
+    fetchScanTypes();
+  }, []);
+
+  const fetchDoctors = async () => {
+    try {
+      const resp = await api.get('/users/?role=doctor');
+      setDoctors(resp.data);
+    } catch (err) {
+      console.log('failed to load doctors', err?.response?.data || err.message || err);
+    }
+  };
+
+  const fetchScanTypes = async () => {
+    try {
+      const resp = await api.get('/scantypes/');
+      setScanTypes(resp.data);
+      if (resp.data.length > 0) setSelectedScanType(resp.data[0].id);
+    } catch (err) {
+      console.log('failed to load scan types', err?.response?.data || err.message || err);
+    }
+  };
 
   const handleBooking = async () => {
     try {
-      await api.post('/bookings/', {
+      const payload = {
         date: date || '2026-03-20',
         time: time || '10:00:00',
-      });
+        scan_type: selectedScanType,
+      };
+      if (selectedDoctor) payload.assigned_doctor = selectedDoctor;
+      await api.post('/bookings/', payload);
       Alert.alert('Success', 'Scan booked successfully!');
       navigation.goBack();
     } catch (error) {
@@ -42,6 +73,24 @@ export default function BookScanScreen({ navigation }) {
             value={time}
             onChangeText={setTime}
           />
+
+          <Text style={styles.label}>Scan Type</Text>
+          {scanTypes.map((s) => (
+            <TouchableOpacity key={s.id} onPress={() => setSelectedScanType(s.id)} style={[styles.option, selectedScanType === s.id ? styles.optionSelected : null]}>
+              <Text style={{color: selectedScanType === s.id ? '#fff' : '#333'}}>{s.name}</Text>
+            </TouchableOpacity>
+          ))}
+
+          <Text style={styles.label}>Preferred Doctor (optional)</Text>
+          {doctors.length === 0 ? (
+            <Text style={{color:'#666', marginBottom:10}}>No doctors available</Text>
+          ) : (
+            doctors.map(d => (
+              <TouchableOpacity key={d.id} onPress={() => setSelectedDoctor(d.id)} style={[styles.option, selectedDoctor === d.id ? styles.optionSelected : null]}>
+                <Text style={{color: selectedDoctor === d.id ? '#fff' : '#333'}}>{d.first_name ? `${d.first_name} ${d.last_name}` : d.username}</Text>
+              </TouchableOpacity>
+            ))
+          )}
           
           <TouchableOpacity style={styles.primaryButton} onPress={handleBooking}>
             <Text style={styles.primaryButtonText}>Confirm Booking</Text>
@@ -61,4 +110,6 @@ const styles = StyleSheet.create({
   label: { fontWeight: 'bold', color: '#555', marginTop: 10 },
   primaryButton: { backgroundColor: '#2E8BC0', paddingVertical: 16, borderRadius: 12, alignItems: 'center', marginTop: 25 },
   primaryButtonText: { color: '#FFF', fontSize: 16, fontWeight: 'bold' }
+  ,option: { padding: 12, borderRadius: 10, backgroundColor: '#F1F6FA', marginTop: 8 }
+  ,optionSelected: { backgroundColor: '#2E8BC0' }
 });

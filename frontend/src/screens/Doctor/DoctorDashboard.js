@@ -21,6 +21,22 @@ export default function DoctorDashboard({ navigation }) {
             <Text style={styles.cardSubtitle}>View all patient scans and manage reports</Text>
           </TouchableOpacity>
 
+          <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Write Report')}>
+            <View style={[styles.iconBox, {backgroundColor: '#fff7e6'}]}>
+              <Ionicons name="pencil" size={30} color="#ff8c00" />
+            </View>
+            <Text style={styles.cardTitle}>Write Report</Text>
+            <Text style={styles.cardSubtitle}>Compose a diagnosis and attach report</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Notifications')}>
+            <View style={[styles.iconBox, {backgroundColor: '#e8f5e9'}]}>
+              <Ionicons name="notifications" size={30} color="#2e7d32" />
+            </View>
+            <Text style={styles.cardTitle}>Notifications</Text>
+            <Text style={styles.cardSubtitle}>View alerts and messages</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity style={styles.card} onPress={() => navigation.navigate('Profile')}>
             <View style={[styles.iconBox, {backgroundColor: '#f3e5f5'}]}>
               <Ionicons name="person" size={30} color="#8e24aa" />

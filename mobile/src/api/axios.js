@@ -1,9 +1,7 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// In development, you might need your local IP instead of localhost for Android emulators/physical devices.
-// Default setup for an Android Emulator pointing to local machine:
-const BASE_URL = 'http://10.0.2.2:8000/api'; 
+const BASE_URL = 'http://10.0.2.2:8000/api';
 
 const api = axios.create({
   baseURL: BASE_URL,
@@ -11,6 +9,20 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+  failedQueue = [];
+};
 
 api.interceptors.request.use(
   async (config) => {
@@ -20,7 +32,47 @@ api.interceptors.request.use(
     }
     return config;
   },
-  (error) => {
+  (error) => Promise.reject(error)
+);
+
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+    if (error.response && error.response.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+      if (isRefreshing) {
+        return new Promise(function (resolve, reject) {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            originalRequest.headers.Authorization = 'Bearer ' + token;
+            return axios(originalRequest);
+          })
+          .catch((err) => Promise.reject(err));
+      }
+
+      isRefreshing = true;
+      const refreshToken = await AsyncStorage.getItem('refresh_token');
+      if (!refreshToken) {
+        isRefreshing = false;
+        return Promise.reject(error);
+      }
+
+      try {
+        const resp = await axios.post(`${BASE_URL.replace('/api','')}/api/login/refresh/`, { refresh: refreshToken });
+        const newToken = resp.data.access;
+        await AsyncStorage.setItem('access_token', newToken);
+        processQueue(null, newToken);
+        originalRequest.headers.Authorization = 'Bearer ' + newToken;
+        return axios(originalRequest);
+      } catch (err) {
+        processQueue(err, null);
+        return Promise.reject(err);
+      } finally {
+        isRefreshing = false;
+      }
+    }
     return Promise.reject(error);
   }
 );
